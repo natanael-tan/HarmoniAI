@@ -3,6 +3,7 @@ import {
   Activity,
   AlertTriangle,
   Brain,
+  CheckCircle2,
   ChevronDown,
   ChevronRight,
   Download,
@@ -645,67 +646,72 @@ export default function App() {
                   : 'Anda dapat memberi masukan kapan saja. Suara akan diperbarui seketika saat musik diputar.'
               }
             >
-              <div className="grid gap-4 sm:grid-cols-2">
-                {FEEDBACK_OPTIONS.map((opt) => {
-                  const isSatisfied = opt.id === 'satisfied';
-                  const locked = satisfiedRef.current && !isSatisfied;
-                  return (
-                    <button
-                      key={opt.id}
-                      onClick={() => handleFeedback(opt.id)}
-                      disabled={locked || (isSatisfied && satisfiedRef.current)}
-                      className={`rounded-xl px-6 py-5 text-left shadow-md transition focus:outline-none focus:ring-4 focus:ring-sky-300 disabled:cursor-not-allowed disabled:opacity-40 ${
-                        isSatisfied
-                          ? 'bg-emerald-700 text-white hover:bg-emerald-800'
-                          : 'bg-white text-slate-800 hover:bg-sky-50 hover:ring-2 hover:ring-sky-400'
-                      }`}
-                    >
-                      <span className="block text-xl font-bold">{opt.label}</span>
-                      <span
-                        className={`mt-1 block text-base ${isSatisfied ? 'text-emerald-100' : 'text-slate-600'}`}
-                      >
-                        {opt.help}
-                      </span>
-                    </button>
-                  );
-                })}
+              {/* 2x2 modification grid (confirm button separated below) */}
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                {FEEDBACK_OPTIONS.filter((opt) => opt.id !== 'satisfied').map((opt) => (
+                  <button
+                    key={opt.id}
+                    onClick={() => handleFeedback(opt.id)}
+                    disabled={satisfiedRef.current}
+                    className="rounded-xl bg-white px-6 py-5 text-left shadow-md transition hover:bg-sky-50 hover:ring-2 hover:ring-sky-400 focus:outline-none focus:ring-4 focus:ring-sky-300 disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    <span className="block text-xl font-bold">{opt.label}</span>
+                    <span className="mt-1 block text-base text-slate-600">{opt.help}</span>
+                  </button>
+                ))}
               </div>
-              <div className="mt-5 rounded-xl border-2 border-sky-200 bg-sky-50 p-5">
-                <p className="flex items-center gap-2 text-xl font-semibold text-sky-900">
-                  <Brain className="h-6 w-6" />
-                  Generasi Evolusi AI: {ga.generation}
-                </p>
-                <p className="mt-1 text-lg text-sky-800">
+
+              {/* Middle row: Undo - counter - Redo */}
+              <div className="mt-5 grid grid-cols-[1fr_auto_1fr] items-center gap-3">
+                <button
+                  onClick={handleUndo}
+                  disabled={undoStack.current.length === 0}
+                  className="flex items-center justify-center gap-2 rounded-xl border-2 border-sky-300 bg-white px-5 py-3 text-lg font-semibold text-sky-800 transition hover:bg-sky-100 focus:outline-none focus:ring-4 focus:ring-sky-200 disabled:cursor-not-allowed disabled:opacity-40 sm:justify-self-start"
+                >
+                  <Undo2 className="h-5 w-5" />
+                  Urungkan
+                </button>
+                <div className="flex items-center gap-2 rounded-full bg-sky-700 px-5 py-2.5 text-lg font-bold text-white shadow-md">
+                  <Brain className="h-5 w-5" />
+                  <span>
+                    Modifikasi: <span>{ga.generation}</span>
+                  </span>
+                </div>
+                <button
+                  onClick={handleRedo}
+                  disabled={redoStack.current.length === 0}
+                  className="flex items-center justify-center gap-2 rounded-xl border-2 border-sky-300 bg-white px-5 py-3 text-lg font-semibold text-sky-800 transition hover:bg-sky-100 focus:outline-none focus:ring-4 focus:ring-sky-200 disabled:cursor-not-allowed disabled:opacity-40 sm:justify-self-end"
+                >
+                  <Redo2 className="h-5 w-5" />
+                  Ulangi
+                </button>
+              </div>
+              <div className="mt-3">
+                <p className="text-lg text-sky-800">
                   {ga.generation === 0
                     ? 'AI masih memakai garis dasar Logika Fuzzy. Beri masukan untuk memulai evolusi.'
                     : `AI telah belajar dari ${ga.generation} kali masukan Anda. Penguatan terbesar saat ini: ${strongestBands}.`}
                 </p>
-                <div className="mt-4 flex flex-col gap-3 sm:flex-row">
-                  <button
-                    onClick={handleUndo}
-                    disabled={undoStack.current.length === 0 || (satisfiedRef.current && undoStack.current.length === 0)}
-                    className="flex items-center justify-center gap-2 rounded-xl border-2 border-sky-300 bg-white px-5 py-3 text-lg font-semibold text-sky-800 transition hover:bg-sky-100 focus:outline-none focus:ring-4 focus:ring-sky-200 disabled:cursor-not-allowed disabled:opacity-40"
-                  >
-                    <Undo2 className="h-5 w-5" />
-                    Urungkan
-                  </button>
-                  <button
-                    onClick={handleRedo}
-                    disabled={redoStack.current.length === 0}
-                    className="flex items-center justify-center gap-2 rounded-xl border-2 border-sky-300 bg-white px-5 py-3 text-lg font-semibold text-sky-800 transition hover:bg-sky-100 focus:outline-none focus:ring-4 focus:ring-sky-200 disabled:cursor-not-allowed disabled:opacity-40"
-                  >
-                    <Redo2 className="h-5 w-5" />
-                    Ulangi
-                  </button>
-                  <button
-                    onClick={handleReset}
-                    disabled={ga.generation === 0 && !satisfiedRef.current}
-                    className="flex items-center justify-center gap-2 rounded-xl border-2 border-red-300 bg-white px-5 py-3 text-lg font-semibold text-red-700 transition hover:bg-red-50 focus:outline-none focus:ring-4 focus:ring-red-200 disabled:cursor-not-allowed disabled:opacity-40"
-                  >
-                    <RotateCcw className="h-5 w-5" />
-                    Atur Ulang
-                  </button>
-                </div>
+                <button
+                  onClick={handleReset}
+                  disabled={ga.generation === 0 && !satisfiedRef.current}
+                  className="mt-3 flex items-center justify-center gap-2 rounded-xl border-2 border-red-300 bg-white px-5 py-3 text-lg font-semibold text-red-700 transition hover:bg-red-50 focus:outline-none focus:ring-4 focus:ring-red-200 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <RotateCcw className="h-5 w-5" />
+                  Atur Ulang
+                </button>
+              </div>
+
+              {/* Centered standalone confirm button */}
+              <div className="mt-8 flex justify-center">
+                <button
+                  onClick={() => handleFeedback('satisfied')}
+                  disabled={satisfiedRef.current}
+                  className="flex items-center justify-center gap-3 rounded-xl bg-emerald-700 px-10 py-5 text-2xl font-bold text-white shadow-lg transition hover:bg-emerald-800 focus:outline-none focus:ring-4 focus:ring-emerald-300 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <CheckCircle2 className="h-7 w-7" />
+                  Modifikasi Selesai !
+                </button>
               </div>
             </Section>
 
