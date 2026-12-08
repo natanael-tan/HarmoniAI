@@ -41,15 +41,15 @@ function lerp(x: number, x0: number, x1: number, y0: number, y1: number): number
 }
 
 /** Fraction of the hearing loss the EQ tries to restore (gentle, not clinical). */
-const COMPENSATION_RATIO = 0.5;
+export const COMPENSATION_RATIO = 0.5;
 
 /** Upper bound of the dataset interpolation for thresholds (dB HL anchor). */
 const DATASET_MAX_AGE = 80;
 
-export function computeDatasetReference(age: number, gains: EqGains): DatasetReference {
+/** Median hearing threshold (dB HL) at the 8 EQ bands for a given age. */
+export function interpolateThresholds(age: number): EqGains {
   const a = Math.min(DATASET_MAX_AGE, Math.max(20, age));
-
-  const thresholds = FREQ_BANDS.map((_, i) => {
+  return FREQ_BANDS.map((_, i) => {
     let lo: number = ANCHOR_AGES[0];
     let hi: number = ANCHOR_AGES[ANCHOR_AGES.length - 1];
     for (let k = 0; k < ANCHOR_AGES.length - 1; k++) {
@@ -59,14 +59,12 @@ export function computeDatasetReference(age: number, gains: EqGains): DatasetRef
         break;
       }
     }
-    return lerp(
-      a,
-      lo,
-      hi,
-      THRESHOLDS[lo][i],
-      THRESHOLDS[hi][i]
-    );
+    return lerp(a, lo, hi, THRESHOLDS[lo][i], THRESHOLDS[hi][i]);
   });
+}
+
+export function computeDatasetReference(age: number, gains: EqGains): DatasetReference {
+  const thresholds = interpolateThresholds(age);
 
   const expectedCompensation = thresholds.map((t) => clampGain(t * COMPENSATION_RATIO));
 
